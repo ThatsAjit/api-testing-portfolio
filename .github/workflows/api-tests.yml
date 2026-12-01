@@ -29,12 +29,12 @@ jobs:
             selected="$all"
           elif [ "${{ github.event_name }}" = "pull_request" ]; then
             changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
-            selected=$(echo "$changed" | grep -E '^rest-assured-java/[^/]+/' | cut -d/ -f1-2 | sort -u)
-            echo "$changed" | grep -q '^\.github/' && selected="$all"
+            selected=$(echo "$changed" | grep -E '^rest-assured-java/[^/]+/' | cut -d/ -f1-2 | sort -u || true)
+            if echo "$changed" | grep -q '^\.github/'; then selected="$all"; fi
           else
             changed=$(git diff --name-only "$before" "${{ github.sha }}")
-            selected=$(echo "$changed" | grep -E '^rest-assured-java/[^/]+/' | cut -d/ -f1-2 | sort -u)
-            echo "$changed" | grep -q '^\.github/' && selected="$all"
+            selected=$(echo "$changed" | grep -E '^rest-assured-java/[^/]+/' | cut -d/ -f1-2 | sort -u || true)
+            if echo "$changed" | grep -q '^\.github/'; then selected="$all"; fi
           fi
           echo "Selected:"; echo "$selected"
           json=$(echo "$selected" | sed '/^$/d' | jq -R -s -c 'split("\n") | map(select(length > 0)) | map({project: ., slug: (gsub("/"; "-"))})')
