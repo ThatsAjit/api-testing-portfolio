@@ -1,0 +1,77 @@
+{
+  "mappings": [
+    {
+      "name": "SHP-1000 created",
+      "scenarioName": "SHP-1000",
+      "requiredScenarioState": "Started",
+      "request": { "method": "GET", "urlPath": "/api/shipments/SHP-1000" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "trackingNumber": "SHP-1000", "status": "CREATED", "sender": "Acme Parts", "recipient": "Blue Motors", "weightKg": 12.0, "service": "STANDARD" }
+      }
+    },
+    {
+      "name": "SHP-1000 to IN_TRANSIT",
+      "scenarioName": "SHP-1000",
+      "requiredScenarioState": "Started",
+      "newScenarioState": "in_transit",
+      "request": {
+        "method": "PUT", "urlPath": "/api/shipments/SHP-1000/status",
+        "bodyPatterns": [ { "equalToJson": "{\"status\":\"IN_TRANSIT\"}" } ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"trackingNumber\":\"SHP-1000\",\"status\":\"IN_TRANSIT\",\"updatedAt\":\"{{now}}\"}"
+      }
+    },
+    {
+      "name": "SHP-1000 in transit",
+      "scenarioName": "SHP-1000",
+      "requiredScenarioState": "in_transit",
+      "request": { "method": "GET", "urlPath": "/api/shipments/SHP-1000" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "trackingNumber": "SHP-1000", "status": "IN_TRANSIT", "sender": "Acme Parts", "recipient": "Blue Motors", "weightKg": 12.0, "service": "STANDARD" }
+      }
+    },
+    {
+      "name": "SHP-1000 to DELIVERED from in transit",
+      "scenarioName": "SHP-1000",
+      "requiredScenarioState": "in_transit",
+      "newScenarioState": "delivered",
+      "request": {
+        "method": "PUT", "urlPath": "/api/shipments/SHP-1000/status",
+        "bodyPatterns": [ { "equalToJson": "{\"status\":\"DELIVERED\"}" } ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"trackingNumber\":\"SHP-1000\",\"status\":\"DELIVERED\",\"updatedAt\":\"{{now}}\"}"
+      }
+    },
+    {
+      "name": "SHP-1000 delivered",
+      "scenarioName": "SHP-1000",
+      "requiredScenarioState": "delivered",
+      "request": { "method": "GET", "urlPath": "/api/shipments/SHP-1000" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "trackingNumber": "SHP-1000", "status": "DELIVERED", "sender": "Acme Parts", "recipient": "Blue Motors", "weightKg": 12.0, "service": "STANDARD" }
+      }
+    },
+    {
+      "name": "any other transition is invalid",
+      "priority": 8,
+      "request": { "method": "PUT", "urlPathPattern": "/api/shipments/[A-Z0-9-]+/status" },
+      "response": {
+        "status": 409,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"error\":{\"code\":\"INVALID_TRANSITION\",\"message\":\"Shipment {{request.pathSegments.[2]}} cannot move to {{jsonPath request.body '$.status'}} from its current status\"}}"
+      }
+    }
+  ]
+}

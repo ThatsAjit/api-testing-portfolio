@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "RateQuote",
+  "type": "object",
+  "required": ["zone", "weightKg", "ratePerKg", "currency", "price", "transitDays"],
+  "properties": {
+    "zone": { "enum": ["DOMESTIC", "INTERNATIONAL"] },
+    "weightKg": { "type": "number" },
+    "ratePerKg": { "type": "number" },
+    "currency": { "type": "string" },
+    "price": { "type": "number" },
+    "transitDays": { "type": "integer" }
+  }
+}
