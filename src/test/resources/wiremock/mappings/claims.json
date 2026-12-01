@@ -1,0 +1,74 @@
+{
+  "mappings": [
+    {
+      "name": "claim on the cancelled POL-7001",
+      "priority": 3,
+      "scenarioName": "POL-7001",
+      "requiredScenarioState": "cancelled",
+      "request": {
+        "method": "POST", "urlPath": "/api/claims",
+        "bodyPatterns": [ { "matchesJsonPath": "$[?(@.policyNumber == 'POL-7001')]" } ]
+      },
+      "response": {
+        "status": 422,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "error": { "code": "POLICY_INACTIVE", "message": "Policy POL-7001 is cancelled; claims are not accepted" } }
+      }
+    },
+    {
+      "name": "claim on an unknown policy",
+      "priority": 4,
+      "request": {
+        "method": "POST", "urlPath": "/api/claims",
+        "bodyPatterns": [ { "matchesJsonPath": "$[?(@.policyNumber == 'POL-0000')]" } ]
+      },
+      "response": {
+        "status": 404,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "error": { "code": "POLICY_NOT_FOUND", "message": "Policy POL-0000 not found" } }
+      }
+    },
+    {
+      "name": "submit claim",
+      "priority": 5,
+      "request": {
+        "method": "POST", "urlPath": "/api/claims",
+        "bodyPatterns": [ { "matchesJsonPath": "$.policyNumber" }, { "matchesJsonPath": "$.incidentDate" }, { "matchesJsonPath": "$[?(@.amount > 0)]" } ]
+      },
+      "response": {
+        "status": 201,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"claimId\":\"CLM-{{randomValue length=6 type='NUMERIC'}}\",\"policyNumber\":\"{{jsonPath request.body '$.policyNumber'}}\",\"incidentDate\":\"{{jsonPath request.body '$.incidentDate'}}\",\"amount\":{{jsonPath request.body '$.amount'}},\"status\":\"SUBMITTED\",\"submittedAt\":\"{{now}}\"}"
+      }
+    },
+    {
+      "name": "claim invalid",
+      "priority": 8,
+      "request": { "method": "POST", "urlPath": "/api/claims" },
+      "response": {
+        "status": 400,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "error": { "code": "VALIDATION_ERROR", "message": "policyNumber, incidentDate and a positive amount are required", "fields": ["amount"] } }
+      }
+    },
+    {
+      "name": "claim CLM-300",
+      "request": { "method": "GET", "urlPath": "/api/claims/CLM-300" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "claimId": "CLM-300", "policyNumber": "POL-7001", "incidentDate": "2026-10-02", "amount": 3200.0, "status": "UNDER_REVIEW", "assessor": "R. Banerjee" }
+      }
+    },
+    {
+      "name": "unknown claim",
+      "priority": 9,
+      "request": { "method": "GET", "urlPathPattern": "/api/claims/[A-Z0-9-]+" },
+      "response": {
+        "status": 404,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"error\":{\"code\":\"CLAIM_NOT_FOUND\",\"message\":\"Claim {{request.pathSegments.[2]}} not found\"}}"
+      }
+    }
+  ]
+}
