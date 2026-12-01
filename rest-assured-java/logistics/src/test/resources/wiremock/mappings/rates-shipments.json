@@ -1,0 +1,86 @@
+{
+  "mappings": [
+    {
+      "name": "domestic rate: 4.5 per kg",
+      "priority": 5,
+      "request": {
+        "method": "POST", "urlPath": "/api/rates",
+        "bodyPatterns": [ { "matchesJsonPath": "$[?(@.zone == 'DOMESTIC' && @.weightKg > 0)]" } ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"zone\":\"DOMESTIC\",\"weightKg\":{{jsonPath request.body '$.weightKg'}},\"ratePerKg\":4.5,\"currency\":\"USD\",\"price\":{{math 4.5 '*' (jsonPath request.body '$.weightKg')}},\"transitDays\":2}"
+      }
+    },
+    {
+      "name": "international rate: 12.5 per kg",
+      "priority": 5,
+      "request": {
+        "method": "POST", "urlPath": "/api/rates",
+        "bodyPatterns": [ { "matchesJsonPath": "$[?(@.zone == 'INTERNATIONAL' && @.weightKg > 0)]" } ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"zone\":\"INTERNATIONAL\",\"weightKg\":{{jsonPath request.body '$.weightKg'}},\"ratePerKg\":12.5,\"currency\":\"USD\",\"price\":{{math 12.5 '*' (jsonPath request.body '$.weightKg')}},\"transitDays\":7}"
+      }
+    },
+    {
+      "name": "rate request invalid",
+      "priority": 8,
+      "request": { "method": "POST", "urlPath": "/api/rates" },
+      "response": {
+        "status": 400,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "error": { "code": "VALIDATION_ERROR", "message": "weightKg must be positive and zone must be DOMESTIC or INTERNATIONAL", "fields": ["weightKg"] } }
+      }
+    },
+    {
+      "name": "create shipment",
+      "priority": 5,
+      "request": {
+        "method": "POST", "urlPath": "/api/shipments",
+        "bodyPatterns": [ { "matchesJsonPath": "$.sender" }, { "matchesJsonPath": "$.recipient" }, { "matchesJsonPath": "$[?(@.weightKg > 0)]" } ]
+      },
+      "response": {
+        "status": 201,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"trackingNumber\":\"SHP-{{randomValue length=8 type='ALPHANUMERIC' uppercase=true}}\",\"status\":\"CREATED\",\"sender\":\"{{jsonPath request.body '$.sender'}}\",\"recipient\":\"{{jsonPath request.body '$.recipient'}}\",\"weightKg\":{{jsonPath request.body '$.weightKg'}},\"service\":\"{{jsonPath request.body '$.service'}}\",\"createdAt\":\"{{now}}\"}"
+      }
+    },
+    {
+      "name": "create shipment invalid",
+      "priority": 8,
+      "request": { "method": "POST", "urlPath": "/api/shipments" },
+      "response": {
+        "status": 400,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "error": { "code": "VALIDATION_ERROR", "message": "sender, recipient and a positive weightKg are required", "fields": ["recipient"] } }
+      }
+    },
+    {
+      "name": "events of SHP-1000",
+      "request": { "method": "GET", "urlPath": "/api/shipments/SHP-1000/events" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "trackingNumber": "SHP-1000", "events": [
+          { "status": "CREATED", "location": "Kolkata hub", "occurredAt": "2026-11-28T08:15:00Z" },
+          { "status": "PICKED_UP", "location": "Kolkata hub", "occurredAt": "2026-11-28T13:40:00Z" },
+          { "status": "IN_TRANSIT", "location": "Delhi sorting centre", "occurredAt": "2026-11-29T02:05:00Z" }
+        ] }
+      }
+    },
+    {
+      "name": "unknown shipment",
+      "priority": 9,
+      "request": { "method": "GET", "urlPathPattern": "/api/shipments/[A-Z0-9-]+" },
+      "response": {
+        "status": 404,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"error\":{\"code\":\"SHIPMENT_NOT_FOUND\",\"message\":\"Shipment {{request.pathSegments.[2]}} not found\"}}"
+      }
+    }
+  ]
+}

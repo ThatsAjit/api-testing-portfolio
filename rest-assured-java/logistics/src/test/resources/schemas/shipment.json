@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "Shipment",
+  "type": "object",
+  "required": ["trackingNumber", "status", "sender", "recipient", "weightKg", "service"],
+  "properties": {
+    "trackingNumber": { "type": "string", "pattern": "^SHP-[A-Z0-9]+$" },
+    "status": { "enum": ["CREATED", "PICKED_UP", "IN_TRANSIT", "DELIVERED", "RETURNED"] },
+    "sender": { "type": "string" },
+    "recipient": { "type": "string" },
+    "weightKg": { "type": "number", "minimum": 0 },
+    "service": { "enum": ["STANDARD", "EXPRESS"] }
+  }
+}
