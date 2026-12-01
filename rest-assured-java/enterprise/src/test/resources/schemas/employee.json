@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "EmployeeEnvelope",
+  "type": "object",
+  "required": ["data", "meta", "rels"],
+  "properties": {
+    "data": {
+      "type": "object",
+      "required": ["empNumber", "firstName", "lastName", "employeeId"],
+      "properties": {
+        "empNumber": { "type": "integer", "minimum": 1 },
+        "firstName": { "type": "string" },
+        "middleName": { "type": ["string", "null"] },
+        "lastName": { "type": "string" },
+        "employeeId": { "type": ["string", "null"] },
+        "terminationId": { "type": ["integer", "null"] }
+      }
+    }
+  }
+}
