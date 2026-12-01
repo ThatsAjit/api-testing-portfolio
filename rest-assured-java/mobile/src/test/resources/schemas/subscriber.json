@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "Subscriber",
+  "type": "object",
+  "required": ["msisdn", "name", "status", "plan", "balance", "currency"],
+  "properties": {
+    "msisdn": { "type": "string", "pattern": "^\\d{12}$" },
+    "name": { "type": "string" },
+    "status": { "enum": ["ACTIVE", "SUSPENDED", "DEACTIVATED"] },
+    "plan": {
+      "type": "object",
+      "required": ["code", "name"],
+      "properties": { "code": { "type": "string" }, "name": { "type": "string" } }
+    },
+    "balance": { "type": "number", "minimum": 0 },
+    "currency": { "type": "string" }
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "mappings": [
+    {
+      "name": "subscriber 919800000001 before top-up",
+      "scenarioName": "919800000001 balance",
+      "requiredScenarioState": "Started",
+      "request": { "method": "GET", "urlPath": "/api/subscribers/919800000001" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "msisdn": "919800000001", "name": "Tanvi Mehta", "status": "ACTIVE", "plan": { "code": "PLAN-STD", "name": "Standard 20GB" }, "balance": 120.0, "currency": "INR" }
+      }
+    },
+    {
+      "name": "subscriber 919800000001 after top-up",
+      "scenarioName": "919800000001 balance",
+      "requiredScenarioState": "topped-up",
+      "request": { "method": "GET", "urlPath": "/api/subscribers/919800000001" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "msisdn": "919800000001", "name": "Tanvi Mehta", "status": "ACTIVE", "plan": { "code": "PLAN-STD", "name": "Standard 20GB" }, "balance": 320.0, "currency": "INR" }
+      }
+    },
+    {
+      "name": "invalid msisdn",
+      "priority": 5,
+      "request": { "method": "GET", "urlPathPattern": "/api/subscribers/[^/]*[^0-9/][^/]*" },
+      "response": {
+        "status": 400,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"error\":{\"code\":\"INVALID_MSISDN\",\"message\":\"{{request.pathSegments.[2]}} is not a valid number\",\"fields\":[\"msisdn\"]}}"
+      }
+    },
+    {
+      "name": "unknown subscriber",
+      "priority": 9,
+      "request": { "method": "GET", "urlPathPattern": "/api/subscribers/[0-9]+" },
+      "response": {
+        "status": 404,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"error\":{\"code\":\"SUBSCRIBER_NOT_FOUND\",\"message\":\"Subscriber {{request.pathSegments.[2]}} not found\"}}"
+      }
+    },
+    {
+      "name": "plans",
+      "request": { "method": "GET", "urlPath": "/api/plans" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "plans": [
+          { "code": "PLAN-LITE", "name": "Lite 5GB", "dataAllowanceMb": 5120, "monthlyPrice": 199.0, "currency": "INR" },
+          { "code": "PLAN-STD", "name": "Standard 20GB", "dataAllowanceMb": 20480, "monthlyPrice": 399.0, "currency": "INR" },
+          { "code": "PLAN-UNL", "name": "Unlimited", "dataAllowanceMb": 102400, "monthlyPrice": 799.0, "currency": "INR" }
+        ] }
+      }
+    },
+    {
+      "name": "plan PLAN-UNL",
+      "request": { "method": "GET", "urlPath": "/api/plans/PLAN-UNL" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "code": "PLAN-UNL", "name": "Unlimited", "dataAllowanceMb": 102400, "voiceMinutes": -1, "monthlyPrice": 799.0, "currency": "INR" }
+      }
+    },
+    {
+      "name": "unknown plan",
+      "priority": 9,
+      "request": { "method": "GET", "urlPathPattern": "/api/plans/[A-Z0-9-]+" },
+      "response": {
+        "status": 404,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"error\":{\"code\":\"PLAN_NOT_FOUND\",\"message\":\"Plan {{request.pathSegments.[2]}} not found\"}}"
+      }
+    },
+    {
+      "name": "usage",
+      "request": { "method": "GET", "urlPath": "/api/subscribers/919800000001/usage", "queryParameters": { "period": { "matches": "\\d{4}-\\d{2}" } } },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"msisdn\":\"919800000001\",\"period\":\"{{request.query.period}}\",\"dataUsedMb\":14336,\"dataAllowanceMb\":20480,\"voiceMinutes\":212,\"smsSent\":41}"
+      }
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "mappings": [
+    {
+      "name": "top-up 919800000001 (positive amount)",
+      "priority": 5,
+      "scenarioName": "919800000001 balance",
+      "requiredScenarioState": "Started",
+      "newScenarioState": "topped-up",
+      "request": {
+        "method": "POST", "urlPath": "/api/subscribers/919800000001/topups",
+        "bodyPatterns": [ { "matchesJsonPath": "$[?(@.amount > 0)]" } ]
+      },
+      "response": {
+        "status": 201,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"topupId\":\"TOP-{{randomValue length=8 type='NUMERIC'}}\",\"msisdn\":\"919800000001\",\"amount\":{{jsonPath request.body '$.amount'}},\"balanceAfter\":{{math 120 '+' (jsonPath request.body '$.amount')}},\"channel\":\"{{jsonPath request.body '$.channel'}}\",\"processedAt\":\"{{now}}\"}"
+      }
+    },
+    {
+      "name": "top-up invalid amount",
+      "priority": 8,
+      "request": { "method": "POST", "urlPathPattern": "/api/subscribers/[0-9]+/topups" },
+      "response": {
+        "status": 400,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "error": { "code": "VALIDATION_ERROR", "message": "amount must be greater than zero", "fields": ["amount"] } }
+      }
+    },
+    {
+      "name": "change to an unknown plan",
+      "priority": 4,
+      "request": {
+        "method": "PUT", "urlPathPattern": "/api/subscribers/[0-9]+/plan",
+        "bodyPatterns": [ { "matchesJsonPath": "$[?(@.planCode == 'PLAN-X')]" } ]
+      },
+      "response": {
+        "status": 404,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "error": { "code": "PLAN_NOT_FOUND", "message": "Plan PLAN-X not found" } }
+      }
+    },
+    {
+      "name": "change plan",
+      "priority": 5,
+      "request": {
+        "method": "PUT", "urlPathPattern": "/api/subscribers/[0-9]+/plan",
+        "bodyPatterns": [ { "matchesJsonPath": "$.planCode" } ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"msisdn\":\"{{request.pathSegments.[2]}}\",\"planCode\":\"{{jsonPath request.body '$.planCode'}}\",\"effectiveFrom\":\"{{now offset='1 days' format='yyyy-MM-dd'}}\",\"status\":\"SCHEDULED\"}"
+      }
+    },
+    {
+      "name": "activate SIM (first time)",
+      "scenarioName": "SIM 8991000000000000001",
+      "requiredScenarioState": "Started",
+      "newScenarioState": "active",
+      "request": { "method": "PUT", "urlPath": "/api/sims/8991000000000000001/activate" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"iccid\":\"8991000000000000001\",\"msisdn\":\"919800000777\",\"status\":\"ACTIVE\",\"activatedAt\":\"{{now}}\"}"
+      }
+    },
+    {
+      "name": "activate SIM (already active)",
+      "scenarioName": "SIM 8991000000000000001",
+      "requiredScenarioState": "active",
+      "request": { "method": "PUT", "urlPath": "/api/sims/8991000000000000001/activate" },
+      "response": {
+        "status": 409,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "error": { "code": "ALREADY_ACTIVE", "message": "SIM 8991000000000000001 is already active" } }
+      }
+    }
+  ]
+}
