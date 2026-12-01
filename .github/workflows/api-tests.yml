@@ -1,0 +1,89 @@
+name: API tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  changes:
+    name: Select frameworks to run
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+      any: ${{ steps.select.outputs.any }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Select changed framework folders (all on manual run or first push)
+        id: select
+        shell: bash
+        run: |
+          all=$(ls -d rest-assured-java/*/ | sed 's#/$##' | sort)
+          before='${{ github.event.before }}'
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$before" 2>/dev/null; then
+            selected="$all"
+          elif [ "${{ github.event_name }}" = "pull_request" ]; then
+            changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+            selected=$(echo "$changed" | grep -E '^rest-assured-java/[^/]+/' | cut -d/ -f1-2 | sort -u)
+            echo "$changed" | grep -q '^\.github/' && selected="$all"
+          else
+            changed=$(git diff --name-only "$before" "${{ github.sha }}")
+            selected=$(echo "$changed" | grep -E '^rest-assured-java/[^/]+/' | cut -d/ -f1-2 | sort -u)
+            echo "$changed" | grep -q '^\.github/' && selected="$all"
+          fi
+          echo "Selected:"; echo "$selected"
+          json=$(echo "$selected" | sed '/^$/d' | jq -R -s -c 'split("\n") | map(select(length > 0)) | map({project: .})')
+          echo "matrix=$json" >> "$GITHUB_OUTPUT"
+          if [ "$json" = "[]" ]; then echo "any=false" >> "$GITHUB_OUTPUT"; else echo "any=true" >> "$GITHUB_OUTPUT"; fi
+
+  test:
+    name: ${{ matrix.project }}
+    needs: changes
+    if: needs.changes.outputs.any == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include: ${{ fromJson(needs.changes.outputs.matrix) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: ${{ matrix.project }}/pom.xml
+
+      - name: Download dependencies (retry on Maven Central rate limiting)
+        run: |
+          for attempt in 1 2 3 4; do
+            if mvn -B -q dependency:resolve dependency:resolve-plugins; then
+              exit 0
+            fi
+            echo "Dependency download failed (attempt $attempt, often Maven Central HTTP 429); retrying in 60s"
+            sleep 60
+          done
+          exit 1
+
+      - name: Run Cucumber suite
+        run: mvn -B test
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.project }}-reports
+          path: |
+            ${{ matrix.project }}/target/cucumber-reports
+            ${{ matrix.project }}/target/surefire-reports
+          if-no-files-found: ignore
