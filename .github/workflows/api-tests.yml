@@ -37,7 +37,7 @@ jobs:
             echo "$changed" | grep -q '^\.github/' && selected="$all"
           fi
           echo "Selected:"; echo "$selected"
-          json=$(echo "$selected" | sed '/^$/d' | jq -R -s -c 'split("\n") | map(select(length > 0)) | map({project: .})')
+          json=$(echo "$selected" | sed '/^$/d' | jq -R -s -c 'split("\n") | map(select(length > 0)) | map({project: ., slug: (gsub("/"; "-"))})')
           echo "matrix=$json" >> "$GITHUB_OUTPUT"
           if [ "$json" = "[]" ]; then echo "any=false" >> "$GITHUB_OUTPUT"; else echo "any=true" >> "$GITHUB_OUTPUT"; fi
 
@@ -82,7 +82,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.project }}-reports
+          name: ${{ matrix.slug }}-reports
           path: |
             ${{ matrix.project }}/target/cucumber-reports
             ${{ matrix.project }}/target/surefire-reports
