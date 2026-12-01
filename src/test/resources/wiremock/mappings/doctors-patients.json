@@ -1,0 +1,72 @@
+{
+  "mappings": [
+    {
+      "name": "cardiologists",
+      "priority": 5,
+      "request": { "method": "GET", "urlPath": "/api/doctors", "queryParameters": { "specialty": { "equalTo": "Cardiology" } } },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "doctors": [
+          { "doctorId": "DOC-1", "name": "Dr. Anita Rao", "specialty": "Cardiology", "acceptingPatients": true }
+        ] }
+      }
+    },
+    {
+      "name": "all doctors",
+      "priority": 6,
+      "request": { "method": "GET", "urlPath": "/api/doctors" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "doctors": [
+          { "doctorId": "DOC-1", "name": "Dr. Anita Rao", "specialty": "Cardiology", "acceptingPatients": true },
+          { "doctorId": "DOC-2", "name": "Dr. Vikram Shah", "specialty": "Dermatology", "acceptingPatients": true },
+          { "doctorId": "DOC-3", "name": "Dr. Leena Thomas", "specialty": "Orthopaedics", "acceptingPatients": false }
+        ] }
+      }
+    },
+    {
+      "name": "patient PAT-100",
+      "request": { "method": "GET", "urlPath": "/api/patients/PAT-100" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "patientId": "PAT-100", "firstName": "Sunita", "lastName": "Iyer", "dateOfBirth": "1988-04-12", "phone": "+91 98000 11111", "bloodGroup": "O+" }
+      }
+    },
+    {
+      "name": "unknown patient",
+      "priority": 9,
+      "request": { "method": "GET", "urlPathPattern": "/api/patients/[A-Z0-9-]+" },
+      "response": {
+        "status": 404,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"error\":{\"code\":\"PATIENT_NOT_FOUND\",\"message\":\"Patient {{request.pathSegments.[2]}} not found\"}}"
+      }
+    },
+    {
+      "name": "register patient",
+      "priority": 5,
+      "request": {
+        "method": "POST", "urlPath": "/api/patients",
+        "bodyPatterns": [ { "matchesJsonPath": "$.firstName" }, { "matchesJsonPath": "$.lastName" }, { "matchesJsonPath": "$.dateOfBirth" } ]
+      },
+      "response": {
+        "status": 201,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"patientId\":\"PAT-{{randomValue length=6 type='NUMERIC'}}\",\"firstName\":\"{{jsonPath request.body '$.firstName'}}\",\"lastName\":\"{{jsonPath request.body '$.lastName'}}\",\"dateOfBirth\":\"{{jsonPath request.body '$.dateOfBirth'}}\",\"registeredOn\":\"{{now format='yyyy-MM-dd'}}\"}"
+      }
+    },
+    {
+      "name": "register patient missing fields",
+      "priority": 8,
+      "request": { "method": "POST", "urlPath": "/api/patients" },
+      "response": {
+        "status": 400,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "error": { "code": "VALIDATION_ERROR", "message": "firstName, lastName and dateOfBirth are required", "fields": ["dateOfBirth"] } }
+      }
+    }
+  ]
+}

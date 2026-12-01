@@ -1,0 +1,98 @@
+{
+  "mappings": [
+    {
+      "name": "slot already taken",
+      "priority": 4,
+      "request": {
+        "method": "POST", "urlPath": "/api/appointments",
+        "bodyPatterns": [ { "matchesJsonPath": "$[?(@.doctorId == 'DOC-1' && @.slot == '2027-01-15T09:00')]" } ]
+      },
+      "response": {
+        "status": 409,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "error": { "code": "SLOT_TAKEN", "message": "Dr. Anita Rao is already booked at 2027-01-15T09:00" } }
+      }
+    },
+    {
+      "name": "booking for an unknown patient",
+      "priority": 4,
+      "request": {
+        "method": "POST", "urlPath": "/api/appointments",
+        "bodyPatterns": [ { "matchesJsonPath": "$[?(@.patientId == 'PAT-999')]" } ]
+      },
+      "response": {
+        "status": 404,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "error": { "code": "PATIENT_NOT_FOUND", "message": "Patient PAT-999 not found" } }
+      }
+    },
+    {
+      "name": "book appointment",
+      "priority": 6,
+      "request": {
+        "method": "POST", "urlPath": "/api/appointments",
+        "bodyPatterns": [ { "matchesJsonPath": "$.patientId" }, { "matchesJsonPath": "$.doctorId" }, { "matchesJsonPath": "$.slot" } ]
+      },
+      "response": {
+        "status": 201,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"appointmentId\":\"APT-{{randomValue length=6 type='NUMERIC'}}\",\"patientId\":\"{{jsonPath request.body '$.patientId'}}\",\"doctorId\":\"{{jsonPath request.body '$.doctorId'}}\",\"slot\":\"{{jsonPath request.body '$.slot'}}\",\"status\":\"BOOKED\",\"bookedAt\":\"{{now}}\"}"
+      }
+    },
+    {
+      "name": "APT-500 while booked",
+      "scenarioName": "APT-500",
+      "requiredScenarioState": "Started",
+      "request": { "method": "GET", "urlPath": "/api/appointments/APT-500" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "appointmentId": "APT-500", "patientId": "PAT-100", "doctorId": "DOC-2", "slot": "2027-02-03T14:30", "status": "BOOKED" }
+      }
+    },
+    {
+      "name": "cancel APT-500",
+      "scenarioName": "APT-500",
+      "requiredScenarioState": "Started",
+      "newScenarioState": "cancelled",
+      "request": { "method": "DELETE", "urlPath": "/api/appointments/APT-500" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"appointmentId\":\"APT-500\",\"status\":\"CANCELLED\",\"cancelledAt\":\"{{now}}\"}"
+      }
+    },
+    {
+      "name": "APT-500 after cancellation",
+      "scenarioName": "APT-500",
+      "requiredScenarioState": "cancelled",
+      "request": { "method": "GET", "urlPath": "/api/appointments/APT-500" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "appointmentId": "APT-500", "patientId": "PAT-100", "doctorId": "DOC-2", "slot": "2027-02-03T14:30", "status": "CANCELLED" }
+      }
+    },
+    {
+      "name": "cancelling twice",
+      "scenarioName": "APT-500",
+      "requiredScenarioState": "cancelled",
+      "request": { "method": "DELETE", "urlPath": "/api/appointments/APT-500" },
+      "response": {
+        "status": 409,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "error": { "code": "ALREADY_CANCELLED", "message": "Appointment APT-500 is already cancelled" } }
+      }
+    },
+    {
+      "name": "unknown appointment",
+      "priority": 9,
+      "request": { "method": "GET", "urlPathPattern": "/api/appointments/[A-Z0-9-]+" },
+      "response": {
+        "status": 404,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"error\":{\"code\":\"APPOINTMENT_NOT_FOUND\",\"message\":\"Appointment {{request.pathSegments.[2]}} not found\"}}"
+      }
+    }
+  ]
+}
