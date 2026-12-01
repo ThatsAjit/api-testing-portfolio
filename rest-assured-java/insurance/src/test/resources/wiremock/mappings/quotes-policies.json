@@ -1,0 +1,123 @@
+{
+  "mappings": [
+    {
+      "name": "comprehensive quote, young driver surcharge",
+      "priority": 4,
+      "request": {
+        "method": "POST", "urlPath": "/api/quotes",
+        "bodyPatterns": [ { "matchesJsonPath": "$[?(@.coverage == 'COMPREHENSIVE' && @.driver.age < 25)]" } ]
+      },
+      "response": {
+        "status": 201,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"quoteId\":\"QT-{{randomValue length=6 type='NUMERIC'}}\",\"coverage\":\"COMPREHENSIVE\",\"basePremium\":1200.0,\"youngDriverSurcharge\":600.0,\"premium\":1800.0,\"currency\":\"USD\",\"validUntil\":\"{{now offset='30 days' format='yyyy-MM-dd'}}\"}"
+      }
+    },
+    {
+      "name": "comprehensive quote",
+      "priority": 5,
+      "request": {
+        "method": "POST", "urlPath": "/api/quotes",
+        "bodyPatterns": [ { "matchesJsonPath": "$[?(@.coverage == 'COMPREHENSIVE')]" } ]
+      },
+      "response": {
+        "status": 201,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"quoteId\":\"QT-{{randomValue length=6 type='NUMERIC'}}\",\"coverage\":\"COMPREHENSIVE\",\"basePremium\":1200.0,\"youngDriverSurcharge\":0.0,\"premium\":1200.0,\"currency\":\"USD\",\"validUntil\":\"{{now offset='30 days' format='yyyy-MM-dd'}}\"}"
+      }
+    },
+    {
+      "name": "third party quote",
+      "priority": 5,
+      "request": {
+        "method": "POST", "urlPath": "/api/quotes",
+        "bodyPatterns": [ { "matchesJsonPath": "$[?(@.coverage == 'THIRD_PARTY')]" } ]
+      },
+      "response": {
+        "status": 201,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"quoteId\":\"QT-{{randomValue length=6 type='NUMERIC'}}\",\"coverage\":\"THIRD_PARTY\",\"basePremium\":450.0,\"youngDriverSurcharge\":0.0,\"premium\":450.0,\"currency\":\"USD\",\"validUntil\":\"{{now offset='30 days' format='yyyy-MM-dd'}}\"}"
+      }
+    },
+    {
+      "name": "quote invalid",
+      "priority": 8,
+      "request": { "method": "POST", "urlPath": "/api/quotes" },
+      "response": {
+        "status": 400,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "error": { "code": "VALIDATION_ERROR", "message": "coverage must be COMPREHENSIVE or THIRD_PARTY", "fields": ["coverage"] } }
+      }
+    },
+    {
+      "name": "policy from an expired quote",
+      "priority": 4,
+      "request": {
+        "method": "POST", "urlPath": "/api/policies",
+        "bodyPatterns": [ { "matchesJsonPath": "$[?(@.quoteId == 'QT-EXPIRED')]" } ]
+      },
+      "response": {
+        "status": 410,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "error": { "code": "QUOTE_EXPIRED", "message": "Quote QT-EXPIRED is no longer valid" } }
+      }
+    },
+    {
+      "name": "policy from a quote",
+      "priority": 5,
+      "request": {
+        "method": "POST", "urlPath": "/api/policies",
+        "bodyPatterns": [ { "matchesJsonPath": "$.quoteId" }, { "matchesJsonPath": "$.holder" } ]
+      },
+      "response": {
+        "status": 201,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"policyNumber\":\"POL-{{randomValue length=6 type='NUMERIC'}}\",\"quoteId\":\"{{jsonPath request.body '$.quoteId'}}\",\"holder\":\"{{jsonPath request.body '$.holder'}}\",\"status\":\"ACTIVE\",\"startDate\":\"{{now format='yyyy-MM-dd'}}\",\"endDate\":\"{{now offset='365 days' format='yyyy-MM-dd'}}\"}"
+      }
+    },
+    {
+      "name": "POL-7001 active",
+      "scenarioName": "POL-7001",
+      "requiredScenarioState": "Started",
+      "request": { "method": "GET", "urlPath": "/api/policies/POL-7001" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "policyNumber": "POL-7001", "quoteId": "QT-100200", "holder": "Meera Krishnan", "status": "ACTIVE", "startDate": "2026-06-01", "endDate": "2027-05-31" }
+      }
+    },
+    {
+      "name": "cancel POL-7001",
+      "scenarioName": "POL-7001",
+      "requiredScenarioState": "Started",
+      "newScenarioState": "cancelled",
+      "request": { "method": "DELETE", "urlPath": "/api/policies/POL-7001" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"policyNumber\":\"POL-7001\",\"status\":\"CANCELLED\",\"cancelledOn\":\"{{now format='yyyy-MM-dd'}}\"}"
+      }
+    },
+    {
+      "name": "POL-7001 cancelled",
+      "scenarioName": "POL-7001",
+      "requiredScenarioState": "cancelled",
+      "request": { "method": "GET", "urlPath": "/api/policies/POL-7001" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "policyNumber": "POL-7001", "quoteId": "QT-100200", "holder": "Meera Krishnan", "status": "CANCELLED", "startDate": "2026-06-01", "endDate": "2027-05-31" }
+      }
+    },
+    {
+      "name": "unknown policy",
+      "priority": 9,
+      "request": { "method": "GET", "urlPathPattern": "/api/policies/[A-Z0-9-]+" },
+      "response": {
+        "status": 404,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"error\":{\"code\":\"POLICY_NOT_FOUND\",\"message\":\"Policy {{request.pathSegments.[2]}} not found\"}}"
+      }
+    }
+  ]
+}
