@@ -1,0 +1,16 @@
+{
+  "priority": 1,
+  "request": {
+    "urlPathPattern": "/api/.*",
+    "headers": {
+      "X-Api-Key": { "absent": true }
+    }
+  },
+  "response": {
+    "status": 401,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {
+      "error": { "code": "UNAUTHORIZED", "message": "Missing or invalid API key" }
+    }
+  }
+}

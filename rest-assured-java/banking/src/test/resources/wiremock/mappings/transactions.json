@@ -1,0 +1,40 @@
+{
+  "mappings": [
+    {
+      "name": "debit transactions of ACC-1001",
+      "priority": 5,
+      "request": {
+        "method": "GET", "urlPath": "/api/accounts/ACC-1001/transactions",
+        "queryParameters": { "type": { "equalTo": "DEBIT" } }
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "accountId": "ACC-1001",
+          "transactions": [
+            { "id": "TXN-3", "type": "DEBIT", "amount": 120.00, "description": "Card payment", "bookedOn": "2026-11-28" },
+            { "id": "TXN-2", "type": "DEBIT", "amount": 45.50, "description": "ATM withdrawal", "bookedOn": "2026-11-25" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "all transactions of ACC-1001",
+      "priority": 6,
+      "request": { "method": "GET", "urlPath": "/api/accounts/ACC-1001/transactions" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "accountId": "ACC-1001",
+          "transactions": [
+            { "id": "TXN-3", "type": "DEBIT", "amount": 120.00, "description": "Card payment", "bookedOn": "2026-11-28" },
+            { "id": "TXN-2", "type": "DEBIT", "amount": 45.50, "description": "ATM withdrawal", "bookedOn": "2026-11-25" },
+            { "id": "TXN-1", "type": "CREDIT", "amount": 1500.00, "description": "Salary", "bookedOn": "2026-11-20" }
+          ]
+        }
+      }
+    }
+  ]
+}
