@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "TopUp",
+  "type": "object",
+  "required": ["topupId", "msisdn", "amount", "balanceAfter", "processedAt"],
+  "properties": {
+    "topupId": { "type": "string", "pattern": "^TOP-\\d+$" },
+    "msisdn": { "type": "string" },
+    "amount": { "type": "number", "minimum": 0 },
+    "balanceAfter": { "type": "number", "minimum": 0 },
+    "channel": { "type": "string" },
+    "processedAt": { "type": "string" }
+  }
+}
