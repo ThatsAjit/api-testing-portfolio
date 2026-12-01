@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "Account",
+  "type": "object",
+  "required": ["accountId", "customerId", "holder", "type", "currency", "balance", "status"],
+  "properties": {
+    "accountId": { "type": "string", "pattern": "^ACC-\\d{4}$" },
+    "customerId": { "type": "string" },
+    "holder": { "type": "string" },
+    "type": { "enum": ["SAVINGS", "CURRENT", "FIXED_DEPOSIT"] },
+    "currency": { "type": "string", "minLength": 3, "maxLength": 3 },
+    "balance": { "type": "number" },
+    "status": { "enum": ["ACTIVE", "FROZEN", "CLOSED"] }
+  }
+}

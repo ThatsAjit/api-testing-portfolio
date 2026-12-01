@@ -1,0 +1,69 @@
+{
+  "mappings": [
+    {
+      "name": "ACC-1001 before any deposit",
+      "scenarioName": "ACC-1001 balance",
+      "requiredScenarioState": "Started",
+      "request": { "method": "GET", "urlPath": "/api/accounts/ACC-1001" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "accountId": "ACC-1001", "customerId": "CUST-1", "holder": "Priya Sen",
+          "type": "SAVINGS", "currency": "INR", "balance": 2500.00, "status": "ACTIVE"
+        }
+      }
+    },
+    {
+      "name": "ACC-1001 after the 500 deposit",
+      "scenarioName": "ACC-1001 balance",
+      "requiredScenarioState": "deposited",
+      "request": { "method": "GET", "urlPath": "/api/accounts/ACC-1001" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "accountId": "ACC-1001", "customerId": "CUST-1", "holder": "Priya Sen",
+          "type": "SAVINGS", "currency": "INR", "balance": 3000.00, "status": "ACTIVE"
+        }
+      }
+    },
+    {
+      "name": "ACC-2002",
+      "request": { "method": "GET", "urlPath": "/api/accounts/ACC-2002" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "accountId": "ACC-2002", "customerId": "CUST-2", "holder": "Rahul Das",
+          "type": "CURRENT", "currency": "INR", "balance": 800.00, "status": "ACTIVE"
+        }
+      }
+    },
+    {
+      "name": "unknown account",
+      "priority": 9,
+      "request": { "method": "GET", "urlPathPattern": "/api/accounts/[A-Z0-9-]+" },
+      "response": {
+        "status": 404,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"error\":{\"code\":\"ACCOUNT_NOT_FOUND\",\"message\":\"Account {{request.pathSegments.[2]}} not found\"}}"
+      }
+    },
+    {
+      "name": "accounts of CUST-1",
+      "request": { "method": "GET", "urlPath": "/api/customers/CUST-1/accounts" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "customerId": "CUST-1",
+          "accounts": [
+            { "accountId": "ACC-1001", "customerId": "CUST-1", "type": "SAVINGS", "currency": "INR", "balance": 2500.00 },
+            { "accountId": "ACC-1003", "customerId": "CUST-1", "type": "FIXED_DEPOSIT", "currency": "INR", "balance": 50000.00 }
+          ]
+        }
+      }
+    }
+  ]
+}
